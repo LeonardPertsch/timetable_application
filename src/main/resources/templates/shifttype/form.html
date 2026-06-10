@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Diensttyp — Dienstplan</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/layout :: page(${isNew} ? 'Neuer Diensttyp' : 'Diensttyp bearbeiten', ~{::main-fragment})}">
+    <th:block th:fragment="main-fragment">
+
+        <div class="card form-card">
+            <form th:action="@{/shift-types/save}" method="post" class="form">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <input type="hidden" name="id" th:value="${shiftType.id}"/>
+                <input type="hidden" name="active" th:value="${shiftType.active != null ? shiftType.active : true}"/>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="name">Name *</label>
+                        <input type="text" id="name" name="name" class="form-control"
+                               th:value="${shiftType.name}" required/>
+                    </div>
+                    <div class="form-group">
+                        <label for="code">Kürzel *</label>
+                        <input type="text" id="code" name="code" class="form-control"
+                               th:value="${shiftType.code}" maxlength="10" required
+                               placeholder="z.B. FD"/>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="startTime">Beginn</label>
+                        <input type="time" id="startTime" name="startTime" class="form-control"
+                               th:value="${shiftType.startTime != null ? #temporals.format(shiftType.startTime, 'HH:mm') : ''}"/>
+                    </div>
+                    <div class="form-group">
+                        <label for="endTime">Ende</label>
+                        <input type="time" id="endTime" name="endTime" class="form-control"
+                               th:value="${shiftType.endTime != null ? #temporals.format(shiftType.endTime, 'HH:mm') : ''}"/>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="color">Farbe</label>
+                        <div class="color-input-group">
+                            <input type="color" id="colorPicker" class="color-picker"
+                                   th:value="${shiftType.color ?: '#607D8B'}"
+                                   oninput="document.getElementById('color').value=this.value"/>
+                            <input type="text" id="color" name="color" class="form-control"
+                                   th:value="${shiftType.color ?: '#607D8B'}"
+                                   oninput="document.getElementById('colorPicker').value=this.value"
+                                   placeholder="#607D8B"/>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="requiredQualification">Erforderliche Qualifikation</label>
+                        <select id="requiredQualification" name="requiredQualification" class="form-control">
+                            <option value="">Keine Anforderung</option>
+                            <option th:each="q : ${qualifications}"
+                                    th:value="${q.name()}"
+                                    th:text="${q.label}"
+                                    th:selected="${shiftType.requiredQualification == q}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="defaultRequiredStaff">Mindestbesetzung</label>
+                        <input type="number" id="defaultRequiredStaff" name="defaultRequiredStaff"
+                               class="form-control" th:value="${shiftType.defaultRequiredStaff}" min="0" max="20"/>
+                    </div>
+                    <div class="form-group form-checkboxes">
+                        <label class="checkbox-item">
+                            <input type="checkbox" name="countsAsWork" th:checked="${shiftType.countsAsWork}"/>
+                            Zählt als Arbeitstag
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" name="nightShift" th:checked="${shiftType.nightShift}"/>
+                            Nachtdienst
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a th:href="@{/shift-types}" class="btn btn-outline">Abbrechen</a>
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                </div>
+            </form>
+        </div>
+
+    </th:block>
+</div>
+</body>
+</html>

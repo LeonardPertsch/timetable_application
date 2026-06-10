@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Diensttypen — Dienstplan</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/layout :: page('Diensttypen', ~{::main-fragment})}">
+    <th:block th:fragment="main-fragment">
+
+        <div class="toolbar">
+            <a th:href="@{/shift-types/new}" class="btn btn-primary">Diensttyp hinzufügen</a>
+        </div>
+
+        <div class="card">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Kürzel</th>
+                        <th>Name</th>
+                        <th>Zeiten</th>
+                        <th>Nachtdienst</th>
+                        <th>Qualifikation</th>
+                        <th>Min. Besetzung</th>
+                        <th>Farbe</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="st : ${shiftTypes}" th:classappend="${!st.active} ? 'row--inactive'">
+                        <td>
+                            <span class="shift-badge"
+                                  th:style="'background:' + ${st.color}"
+                                  th:text="${st.code}"></span>
+                        </td>
+                        <td th:text="${st.name}"></td>
+                        <td>
+                            <span th:if="${st.startTime != null}"
+                                  th:text="${#temporals.format(st.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(st.endTime, 'HH:mm')}"></span>
+                            <span th:unless="${st.startTime != null}" class="text-muted">—</span>
+                        </td>
+                        <td th:text="${st.nightShift ? 'Ja' : 'Nein'}"></td>
+                        <td th:text="${st.requiredQualification?.label ?: '—'}"></td>
+                        <td th:text="${st.defaultRequiredStaff}"></td>
+                        <td>
+                            <span class="color-swatch" th:style="'background:' + ${st.color}"></span>
+                            <span th:text="${st.color}" class="text-mono text-sm"></span>
+                        </td>
+                        <td>
+                            <a th:href="@{/shift-types/{id}/edit(id=${st.id})}" class="btn btn-sm">Bearbeiten</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </th:block>
+</div>
+</body>
+</html>

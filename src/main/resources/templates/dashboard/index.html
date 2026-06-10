@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Übersicht — Dienstplan</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/layout :: page('Übersicht', ~{::main-fragment})}">
+    <th:block th:fragment="main-fragment">
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" th:text="${activeEmployees}">0</div>
+                <div class="stat-label">Aktive Mitarbeiter</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" th:text="${publishedSchedules}">0</div>
+                <div class="stat-label">Veröffentlichte Pläne</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" th:text="${draftSchedules}">0</div>
+                <div class="stat-label">Pläne in Bearbeitung</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" th:text="${vacationsThisMonth}">0</div>
+                <div class="stat-label">Urlaube diesen Monat</div>
+            </div>
+            <div class="stat-card" th:classappend="${sickLeaveToday > 0} ? 'stat-card--warning'">
+                <div class="stat-value" th:text="${sickLeaveToday}">0</div>
+                <div class="stat-label">Krankmeldungen heute</div>
+            </div>
+        </div>
+
+        <div class="card" sec:authorize="hasAnyRole('ADMIN','PLANNER')">
+            <div class="card-header">
+                <h2>Aktuelle Dienstpläne</h2>
+                <a th:href="@{/schedules/new}" class="btn btn-primary">Neuer Dienstplan</a>
+            </div>
+            <div th:if="${recentSchedules.empty}" class="empty-state">
+                Noch keine Dienstpläne vorhanden.
+            </div>
+            <table th:if="${!recentSchedules.empty}" class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Zeitraum</th>
+                        <th>Station</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="s : ${recentSchedules}">
+                        <td th:text="${s.name}"></td>
+                        <td>
+                            <span th:text="${#temporals.format(s.startDate, 'dd.MM.yyyy')}"></span>
+                            —
+                            <span th:text="${#temporals.format(s.endDate, 'dd.MM.yyyy')}"></span>
+                        </td>
+                        <td th:text="${s.station ?: 'Alle'}"></td>
+                        <td>
+                            <span th:class="'badge badge--' + ${s.status.name().toLowerCase()}"
+                                  th:text="${s.status.label}"></span>
+                        </td>
+                        <td>
+                            <a th:href="@{/schedules/{id}(id=${s.id})}" class="btn btn-sm">Öffnen</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </th:block>
+</div>
+</body>
+</html>

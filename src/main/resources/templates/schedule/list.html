@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Dienstpläne — Dienstplan</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/layout :: page('Dienstpläne', ~{::main-fragment})}">
+    <th:block th:fragment="main-fragment">
+
+        <div class="toolbar">
+            <a th:href="@{/schedules/new}" class="btn btn-primary">Neuer Dienstplan</a>
+        </div>
+
+        <div class="card">
+            <div th:if="${schedules.empty}" class="empty-state">
+                Noch keine Dienstpläne vorhanden.
+            </div>
+            <table th:if="${!schedules.empty}" class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Zeitraum</th>
+                        <th>Station</th>
+                        <th>Status</th>
+                        <th>Erstellt</th>
+                        <th>Probleme</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="s : ${schedules}">
+                        <td><a th:href="@{/schedules/{id}(id=${s.id})}" th:text="${s.name}"></a></td>
+                        <td>
+                            <span th:text="${#temporals.format(s.startDate, 'dd.MM.yyyy')}"></span>
+                            —
+                            <span th:text="${#temporals.format(s.endDate, 'dd.MM.yyyy')}"></span>
+                        </td>
+                        <td th:text="${s.station ?: 'Alle'}"></td>
+                        <td>
+                            <span th:class="'badge badge--' + ${s.status.name().toLowerCase()}"
+                                  th:text="${s.status.label}"></span>
+                        </td>
+                        <td>
+                            <span th:text="${#temporals.format(s.createdAt, 'dd.MM.yyyy')}"></span>
+                            <span class="text-muted text-sm" th:text="'(' + ${s.createdBy} + ')'"></span>
+                        </td>
+                        <td>
+                            <span th:if="${s.errorCount > 0}" class="badge badge--error"
+                                  th:text="${s.errorCount} + ' Fehler'"></span>
+                            <span th:if="${s.warningCount > 0}" class="badge badge--warning"
+                                  th:text="${s.warningCount} + ' Hinweise'"></span>
+                            <span th:if="${s.errorCount == 0 and s.warningCount == 0 and !s.violations.empty}"
+                                  class="text-muted">—</span>
+                        </td>
+                        <td class="actions">
+                            <a th:href="@{/schedules/{id}(id=${s.id})}" class="btn btn-sm">Öffnen</a>
+                            <form th:if="${s.status.name() == 'DRAFT'}"
+                                  th:action="@{/schedules/{id}/delete(id=${s.id})}"
+                                  method="post" style="display:inline">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                <button type="submit" class="btn btn-sm btn-danger"
+                                        onclick="return confirm('Dienstplan löschen?')">Löschen</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </th:block>
+</div>
+</body>
+</html>

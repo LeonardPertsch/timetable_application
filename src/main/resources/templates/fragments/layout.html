@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:fragment="title(pageTitle)" th:text="${pageTitle} + ' — Dienstplan'">Dienstplan</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+
+<div th:fragment="page(pageTitle, content)">
+    <nav class="topnav">
+        <div class="topnav-brand">Dienstplan</div>
+        <div class="topnav-links">
+            <a th:href="@{/dashboard}" th:classappend="${currentUri != null and (currentUri.startsWith('/dashboard') or currentUri == '/')} ? 'active'">Übersicht</a>
+            <a th:href="@{/schedules}" th:classappend="${currentUri != null and currentUri.startsWith('/schedules')} ? 'active'" sec:authorize="hasAnyRole('ADMIN','PLANNER')">Dienstpläne</a>
+            <a th:href="@{/employees}" th:classappend="${currentUri != null and currentUri.startsWith('/employees')} ? 'active'" sec:authorize="hasAnyRole('ADMIN','PLANNER')">Mitarbeiter</a>
+            <a th:href="@{/availability}" th:classappend="${currentUri != null and currentUri.startsWith('/availability')} ? 'active'">Verfügbarkeit</a>
+            <a th:href="@{/shift-types}" th:classappend="${currentUri != null and currentUri.startsWith('/shift-types')} ? 'active'" sec:authorize="hasAnyRole('ADMIN','PLANNER')">Diensttypen</a>
+        </div>
+        <div class="topnav-user">
+            <span sec:authentication="name" class="username"></span>
+            <form th:action="@{/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <button type="submit" class="btn-link">Abmelden</button>
+            </form>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="page-header">
+            <h1 th:text="${pageTitle}">Seite</h1>
+        </div>
+
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+        <div th:if="${warning}" class="alert alert-warning" th:text="${warning}"></div>
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <div th:replace="${content}"></div>
+    </main>
+</div>
+
+</body>
+</html>

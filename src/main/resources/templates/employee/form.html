@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${isNew} ? 'Neuer Mitarbeiter' : 'Mitarbeiter bearbeiten'">Mitarbeiter — Dienstplan</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/layout :: page(${isNew} ? 'Neuer Mitarbeiter' : 'Mitarbeiter bearbeiten', ~{::main-fragment})}">
+    <th:block th:fragment="main-fragment">
+
+        <div class="card form-card">
+            <form th:action="@{/employees/save}" method="post" class="form">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <input type="hidden" name="id" th:value="${employee.id}"/>
+                <input type="hidden" name="active" th:value="${employee.active}"/>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="firstName">Vorname *</label>
+                        <input type="text" id="firstName" name="firstName" class="form-control"
+                               th:value="${employee.firstName}" required/>
+                    </div>
+                    <div class="form-group">
+                        <label for="lastName">Nachname *</label>
+                        <input type="text" id="lastName" name="lastName" class="form-control"
+                               th:value="${employee.lastName}" required/>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="email">E-Mail</label>
+                        <input type="email" id="email" name="email" class="form-control"
+                               th:value="${employee.email}"/>
+                    </div>
+                    <div class="form-group">
+                        <label for="station">Station</label>
+                        <input type="text" id="station" name="station" class="form-control"
+                               th:value="${employee.station}" placeholder="z.B. Station 1"/>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="employmentType">Beschäftigungsart</label>
+                        <select id="employmentType" name="employmentType" class="form-control">
+                            <option value="">Bitte wählen</option>
+                            <option th:each="t : ${employmentTypes}"
+                                    th:value="${t.name()}"
+                                    th:text="${t.label}"
+                                    th:selected="${employee.employmentType == t}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="weeklyHours">Wochenstunden</label>
+                        <input type="number" id="weeklyHours" name="weeklyHours" class="form-control"
+                               th:value="${employee.weeklyHours}" min="1" max="48"/>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="maxShiftsPerWeek">Max. Dienste/Woche</label>
+                        <input type="number" id="maxShiftsPerWeek" name="maxShiftsPerWeek" class="form-control"
+                               th:value="${employee.maxShiftsPerWeek}" min="1" max="7"/>
+                    </div>
+                    <div class="form-group">
+                        <label for="maxConsecutiveWorkDays">Max. aufeinanderfolgende Arbeitstage</label>
+                        <input type="number" id="maxConsecutiveWorkDays" name="maxConsecutiveWorkDays"
+                               class="form-control" th:value="${employee.maxConsecutiveWorkDays}" min="1" max="14"/>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Qualifikationen</label>
+                    <div class="checkbox-group">
+                        <label th:each="q : ${qualifications}" class="checkbox-item">
+                            <input type="checkbox" name="qualifications" th:value="${q.name()}"
+                                   th:checked="${employee.qualifications.contains(q)}"/>
+                            <span th:text="${q.label}"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a th:href="@{/employees}" class="btn btn-outline">Abbrechen</a>
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                </div>
+            </form>
+        </div>
+
+    </th:block>
+</div>
+</body>
+</html>

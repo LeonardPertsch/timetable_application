@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Verfügbarkeit — Dienstplan</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/layout :: page('Verfügbarkeit und Wünsche', ~{::main-fragment})}">
+    <th:block th:fragment="main-fragment">
+
+        <!-- Employee selector -->
+        <div class="card">
+            <form th:action="@{/availability}" method="get" class="inline-form">
+                <label for="employeeId">Mitarbeiter:</label>
+                <select id="employeeId" name="employeeId" class="form-control form-control-inline" onchange="this.form.submit()">
+                    <option value="">Bitte wählen...</option>
+                    <option th:each="emp : ${employees}"
+                            th:value="${emp.id}"
+                            th:text="${emp.fullName} + ' (' + ${emp.station ?: 'keine Station'} + ')'"
+                            th:selected="${selectedEmployee != null and selectedEmployee.id == emp.id}"></option>
+                </select>
+            </form>
+        </div>
+
+        <div th:if="${selectedEmployee != null}">
+
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('vacation')">Urlaub</button>
+                <button class="tab" onclick="showTab('sick')">Krankmeldungen</button>
+                <button class="tab" onclick="showTab('avail')">Verfügbarkeit</button>
+                <button class="tab" onclick="showTab('pref')">Wünsche</button>
+            </div>
+
+            <!-- Vacation Tab -->
+            <div id="tab-vacation" class="tab-content active">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Urlaub</h3>
+                    </div>
+                    <form th:action="@{/availability/vacation/save}" method="post" class="form form-inline-row">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        <input type="hidden" name="employeeId" th:value="${selectedEmployee.id}"/>
+                        <div class="form-group">
+                            <label>Von</label>
+                            <input type="date" name="startDate" class="form-control" required/>
+                        </div>
+                        <div class="form-group">
+                            <label>Bis</label>
+                            <input type="date" name="endDate" class="form-control" required/>
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select name="status" class="form-control">
+                                <option th:each="s : ${vacationStatuses}" th:value="${s.name()}" th:text="${s.label}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Notiz</label>
+                            <input type="text" name="note" class="form-control" placeholder="optional"/>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Eintragen</button>
+                    </form>
+
+                    <table th:if="${!vacations.empty}" class="table mt-2">
+                        <thead>
+                            <tr><th>Von</th><th>Bis</th><th>Status</th><th>Notiz</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="v : ${vacations}">
+                                <td th:text="${#temporals.format(v.startDate, 'dd.MM.yyyy')}"></td>
+                                <td th:text="${#temporals.format(v.endDate, 'dd.MM.yyyy')}"></td>
+                                <td><span class="badge" th:text="${v.status.label}"></span></td>
+                                <td th:text="${v.note ?: '—'}"></td>
+                                <td>
+                                    <form th:action="@{/availability/vacation/{id}/delete(id=${v.id})}" method="post" style="display:inline">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                        <input type="hidden" name="employeeId" th:value="${selectedEmployee.id}"/>
+                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Löschen?')">Löschen</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div th:if="${vacations.empty}" class="empty-state">Kein Urlaub eingetragen.</div>
+                </div>
+            </div>
+
+            <!-- Sick Leave Tab -->
+            <div id="tab-sick" class="tab-content">
+                <div class="card">
+                    <div class="card-header"><h3>Krankmeldungen</h3></div>
+                    <form th:action="@{/availability/sick/save}" method="post" class="form form-inline-row">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        <input type="hidden" name="employeeId" th:value="${selectedEmployee.id}"/>
+                        <div class="form-group">
+                            <label>Von</label>
+                            <input type="date" name="startDate" class="form-control" required/>
+                        </div>
+                        <div class="form-group">
+                            <label>Bis</label>
+                            <input type="date" name="endDate" class="form-control" required/>
+                        </div>
+                        <div class="form-group">
+                            <label>Notiz</label>
+                            <input type="text" name="note" class="form-control" placeholder="optional"/>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Eintragen</button>
+                    </form>
+                    <table th:if="${!sickLeaves.empty}" class="table mt-2">
+                        <thead>
+                            <tr><th>Von</th><th>Bis</th><th>Notiz</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="s : ${sickLeaves}">
+                                <td th:text="${#temporals.format(s.startDate, 'dd.MM.yyyy')}"></td>
+                                <td th:text="${#temporals.format(s.endDate, 'dd.MM.yyyy')}"></td>
+                                <td th:text="${s.note ?: '—'}"></td>
+                                <td>
+                                    <form th:action="@{/availability/sick/{id}/delete(id=${s.id})}" method="post" style="display:inline">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                        <input type="hidden" name="employeeId" th:value="${selectedEmployee.id}"/>
+                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Löschen?')">Löschen</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div th:if="${sickLeaves.empty}" class="empty-state">Keine Krankmeldungen.</div>
+                </div>
+            </div>
+
+            <!-- Availability Tab -->
+            <div id="tab-avail" class="tab-content">
+                <div class="card">
+                    <div class="card-header"><h3>Verfügbarkeit</h3></div>
+                    <form th:action="@{/availability/avail/save}" method="post" class="form form-inline-row">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        <input type="hidden" name="employeeId" th:value="${selectedEmployee.id}"/>
+                        <div class="form-group">
+                            <label>Datum</label>
+                            <input type="date" name="date" class="form-control" required/>
+                        </div>
+                        <div class="form-group">
+                            <label>Art</label>
+                            <select name="type" class="form-control">
+                                <option th:each="t : ${availabilityTypes}" th:value="${t.name()}" th:text="${t.label}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Notiz</label>
+                            <input type="text" name="note" class="form-control" placeholder="optional"/>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Speichern</button>
+                    </form>
+                    <table th:if="${!availabilities.empty}" class="table mt-2">
+                        <thead>
+                            <tr><th>Datum</th><th>Art</th><th>Notiz</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="a : ${availabilities}">
+                                <td th:text="${#temporals.format(a.date, 'dd.MM.yyyy')}"></td>
+                                <td th:text="${a.type.label}"></td>
+                                <td th:text="${a.note ?: '—'}"></td>
+                                <td>
+                                    <form th:action="@{/availability/avail/{id}/delete(id=${a.id})}" method="post" style="display:inline">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                        <input type="hidden" name="employeeId" th:value="${selectedEmployee.id}"/>
+                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Löschen?')">Löschen</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div th:if="${availabilities.empty}" class="empty-state">Keine Einträge.</div>
+                </div>
+            </div>
+
+            <!-- Preferences Tab -->
+            <div id="tab-pref" class="tab-content">
+                <div class="card">
+                    <div class="card-header"><h3>Dienstwünsche</h3></div>
+                    <form th:action="@{/availability/preference/save}" method="post" class="form form-inline-row">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                        <input type="hidden" name="employeeId" th:value="${selectedEmployee.id}"/>
+                        <div class="form-group">
+                            <label>Datum</label>
+                            <input type="date" name="date" class="form-control" required/>
+                        </div>
+                        <div class="form-group">
+                            <label>Diensttyp</label>
+                            <select name="shiftTypeId" class="form-control">
+                                <option value="">Freier Tag (allgemein)</option>
+                                <option th:each="st : ${shiftTypes}" th:value="${st.id}" th:text="${st.name}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Wunsch</label>
+                            <select name="preferenceType" class="form-control">
+                                <option th:each="p : ${preferenceTypes}" th:value="${p.name()}" th:text="${p.label}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Notiz</label>
+                            <input type="text" name="note" class="form-control" placeholder="optional"/>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Speichern</button>
+                    </form>
+                    <table th:if="${!preferences.empty}" class="table mt-2">
+                        <thead>
+                            <tr><th>Datum</th><th>Diensttyp</th><th>Wunsch</th><th>Notiz</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p : ${preferences}">
+                                <td th:text="${#temporals.format(p.date, 'dd.MM.yyyy')}"></td>
+                                <td th:text="${p.shiftType?.name ?: 'Freier Tag'}"></td>
+                                <td th:text="${p.preferenceType.label}"></td>
+                                <td th:text="${p.note ?: '—'}"></td>
+                                <td>
+                                    <form th:action="@{/availability/preference/{id}/delete(id=${p.id})}" method="post" style="display:inline">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                                        <input type="hidden" name="employeeId" th:value="${selectedEmployee.id}"/>
+                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Löschen?')">Löschen</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div th:if="${preferences.empty}" class="empty-state">Keine Wünsche eingetragen.</div>
+                </div>
+            </div>
+
+        </div>
+
+        <script>
+            function showTab(name) {
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.getElementById('tab-' + name).classList.add('active');
+                event.target.classList.add('active');
+            }
+        </script>
+
+    </th:block>
+</div>
+</body>
+</html>
